@@ -1,0 +1,113 @@
+<!DOCTYPE html><html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ゆるパズル</title>
+<style>
+  body {
+    margin: 0;
+    background: #111;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  canvas {
+    background: #222;
+    border-radius: 12px;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="360" height="360"></canvas><script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const SIZE = 6;
+const TILE = canvas.width / SIZE;
+const COLORS = ["#ff8a8a", "#8affc1", "#8ab6ff", "#fff38a"];
+
+let grid = [];
+
+function init() {
+  for (let y = 0; y < SIZE; y++) {
+    grid[y] = [];
+    for (let x = 0; x < SIZE; x++) {
+      grid[y][x] = randColor();
+    }
+  }
+}
+
+function randColor() {
+  return Math.floor(Math.random() * COLORS.length);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      const val = grid[y][x];
+      if (val !== null) {
+        ctx.fillStyle = COLORS[val];
+        ctx.fillRect(x * TILE + 4, y * TILE + 4, TILE - 8, TILE - 8);
+      }
+    }
+  }
+}
+
+function getCluster(x, y, color, visited = {}) {
+  const key = x + "," + y;
+  if (visited[key]) return [];
+  if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) return [];
+  if (grid[y][x] !== color) return [];
+
+  visited[key] = true;
+
+  return [
+    {x, y},
+    ...getCluster(x+1,y,color,visited),
+    ...getCluster(x-1,y,color,visited),
+    ...getCluster(x,y+1,color,visited),
+    ...getCluster(x,y-1,color,visited)
+  ];
+}
+
+function drop() {
+  for (let x = 0; x < SIZE; x++) {
+    let stack = [];
+
+    for (let y = SIZE - 1; y >= 0; y--) {
+      if (grid[y][x] !== null) {
+        stack.push(grid[y][x]);
+      }
+    }
+
+    for (let y = SIZE - 1; y >= 0; y--) {
+      grid[y][x] = stack.shift() ?? randColor();
+    }
+  }
+}
+
+canvas.addEventListener("click", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = Math.floor((e.clientX - rect.left) / TILE);
+  const y = Math.floor((e.clientY - rect.top) / TILE);
+
+  const color = grid[y][x];
+  const cluster = getCluster(x, y, color);
+
+  if (cluster.length <= 1) return;
+
+  cluster.forEach(c => {
+    grid[c.y][c.x] = null;
+  });
+
+  drop();
+  draw();
+});
+
+init();
+draw();
+</script></body>
+</html>
